@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f8fc">
+  <title>AquaSense | Smart Water Quality Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="AquaSense beranda">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7S5.5 9.6 5.5 14.3a6.5 6.5 0 0 0 13 0C18.5 9.6 12 2.7 12 2.7z"/><path d="M8.8 15.2c.4 1.6 1.6 2.6 3.2 2.8"/></svg>
+        </span>
+        <span><strong>AquaSense</strong><small>WATER QUALITY IoT</small></span>
+      </a>
+      <div class="nav-label">MENU UTAMA</div>
+      <nav class="nav-menu">
+        <button class="nav-item active" data-page="overview"><span>▦</span> Overview</button>
+        <button class="nav-item" data-page="monitoring"><span>◉</span> Monitoring Sensor</button>
+        <button class="nav-item" data-page="analysis"><span>✓</span> Kelayakan Air</button>
+        <button class="nav-item" data-page="samples"><span>◫</span> Pengujian Sampel</button>
+        <button class="nav-item" data-page="history"><span>▤</span> Riwayat Pengukuran</button>
+        <button class="nav-item" data-page="alerts"><span>🔔</span> Notifikasi <em class="nav-count" id="alertCount" hidden>0</em></button>
+      </nav>
+      <div class="nav-label second-label">SISTEM</div>
+      <nav class="nav-menu">
+        <button class="nav-item" data-page="settings"><span>⚙</span> Pengaturan</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="device-mini">
+          <span class="pulse-dot" id="miniDot"></span>
+          <div><strong id="miniTitle">Mode simulasi</strong><small id="miniSub">ESP32 belum terhubung</small></div>
+        </div>
+        <div class="sidebar-foot">AquaSense Dashboard <span>v2.0.0</span></div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu" id="menuToggle" aria-label="Buka menu">☰</button>
+          <div><div class="eyebrow">SMART WATER QUALITY SYSTEM</div><h1 id="pageTitle">Overview</h1></div>
+        </div>
+        <div class="topbar-right">
+          <div class="connection-pill" id="connectionPill"><span class="pulse-dot"></span><span id="connectionText">SIMULASI AKTIF</span></div>
+          <div class="date-display" id="currentDate">--</div>
+          <button class="icon-button" id="themeToggle" aria-label="Ganti tema" title="Mode gelap/terang">◐</button>
+        </div>
+      </header>
+
+      <!-- ============================ OVERVIEW ============================ -->
+      <section class="page active" id="page-overview">
+        <div class="welcome-row">
+          <div><h2>Pemantauan kualitas air</h2><p>Penilaian kelayakan air secara real-time dari sensor TDS, turbidity, dan suhu.</p></div>
+          <div class="welcome-meta">
+            <span class="stability-pill" id="stabilityPill"><i></i><span id="stabilityText">Menunggu data</span></span>
+            <span class="last-update">Pembaruan terakhir <strong id="lastUpdate">--:--:--</strong></span>
+          </div>
+        </div>
+
+        <div class="notice-banner" id="simBanner">
+          <span class="notice-icon">ⓘ</span>
+          <div><strong>Anda sedang melihat data simulasi</strong><p>Skenario: <b id="scenarioName">Air bersih</b>. Ubah skenario atau hubungkan ESP32 di menu Pengaturan.</p></div>
+          <button class="demo-tag" data-goto="settings">UBAH →</button>
+        </div>
+
+        <div class="hero-grid">
+          <article class="panel verdict-card" id="verdictCard">
+            <div class="gauge-wrap">
+              <svg class="gauge" viewBox="0 0 200 200" aria-hidden="true">
+                <circle class="gauge-track" cx="100" cy="100" r="84"/>
+                <circle class="gauge-fill" id="gaugeFill" cx="100" cy="100" r="84"/>
+              </svg>
+              <div class="gauge-center">
+                <strong id="scoreValue">--</strong>
+                <span>Indeks Kelayakan</span>
+              </div>
+            </div>
+            <div class="verdict-body">
+              <div class="verdict-eyebrow">STATUS KELAYAKAN AIR</div>
+              <div class="verdict-label" id="verdictLabel">Menunggu data…</div>
+              <p class="verdict-summary" id="verdictSummary">Dashboard akan menilai kelayakan setelah pembacaan sensor pertama diterima.</p>
+              <div class="level-scale" id="levelScale">
+                <span data-level="tidak">Tidak Layak</span><span data-level="masih">Masih Layak</span><span data-level="layak">Layak</span><span data-level="sangat">Sangat Layak</span>
+              </div>
+              <div class="verdict-chips" id="verdictChips"></div>
+              <div class="verdict-meta"><span>Profil: <b id="profileName">-</b></span><span>Suhu acuan: <b id="refTempText">-</b></span></div>
+            </div>
+          </article>
+          <article class="panel standard-card">
+            <div class="panel-heading"><div><h3>Batas minimal kelayakan</h3><p>Baku mutu fisik yang dipakai</p></div><button class="text-button" data-goto="analysis">Detail →</button></div>
+            <div class="standard-list" id="standardList"></div>
+            <p class="standard-note">Acuan: Permenkes RI No. 2 Tahun 2023 (air minum &amp; higiene sanitasi). Melewati salah satu batas = <b>Tidak Layak</b>.</p>
+          </article>
+        </div>
+
+        <div class="section-heading"><div><h3>Parameter sensor</h3><p>Nilai terkini dan posisinya terhadap batas kelayakan</p></div><span class="live-label"><i></i> LIVE</span></div>
+        <div class="metric-grid" id="metricGrid">
+          <!-- diisi oleh app.js -->
+        </div>
+        <p class="footnote">*Pembacaan turbidity dalam NTU memerlukan kalibrasi sensor terhadap larutan standar (lihat README &amp; firmware).</p>
+
+        <div class="content-grid">
+          <article class="panel chart-panel">
+            <div class="panel-heading wrap">
+              <div><h3>Tren pembacaan sensor</h3><p>Area berwarna = zona kelayakan, garis putus-putus = batas minimal</p></div>
+              <div class="chart-controls">
+                <div class="seg" id="chartMetric">
+                  <button class="active" data-metric="tds">TDS</button><button data-metric="turbidity">Kekeruhan</button><button data-metric="temperature">Suhu</button>
+                </div>
+                <div class="seg" id="chartRange">
+                  <button data-range="30">30</button><button class="active" data-range="60">60</button><button data-range="0">Semua</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart-summary"><strong id="chartCurrent">--</strong><span id="chartUnit">ppm</span><span class="chart-caption" id="chartStats">min – · rata-rata – · maks –</span></div>
+            <canvas id="trendChart" aria-label="Grafik tren sensor"></canvas>
+          </article>
+          <article class="panel status-panel">
+            <div class="panel-heading"><div><h3>Status perangkat</h3><p>Kondisi konektivitas sistem</p></div><span class="status-badge warning" id="espBadge">SIMULASI</span></div>
+            <div class="device-status-row"><span class="device-symbol">▣</span><div><strong>ESP32</strong><small id="espStatus">Belum terhubung</small></div><span class="device-val" id="espRssi">—</span></div>
+            <div class="device-status-row"><span class="device-symbol">◈</span><div><strong>Sensor TDS</strong><small id="tdsDevice">Data simulasi</small></div><span class="dot-state" id="tdsState"></span></div>
+            <div class="device-status-row"><span class="device-symbol">≋</span><div><strong>Sensor Turbidity</strong><small id="turbidityDevice">Data simulasi</small></div><span class="dot-state" id="turbidityState"></span></div>
+            <div class="device-status-row"><span class="device-symbol">♨</span><div><strong>DS18B20</strong><small id="tempDevice">Data simulasi</small></div><span class="dot-state" id="temperatureState"></span></div>
+            <div class="device-kpis">
+              <div><span>Latensi</span><strong id="kpiLatency">—</strong></div>
+              <div><span>Uptime</span><strong id="kpiUptime">—</strong></div>
+              <div><span>Sukses</span><strong id="kpiSuccess">—</strong></div>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel table-panel">
+          <div class="panel-heading"><div><h3>Pengukuran terbaru</h3><p>Lima pembacaan sensor terakhir</p></div><button class="text-button" data-goto="history">Lihat semua →</button></div>
+          <div class="table-wrap"><table><thead><tr><th>WAKTU</th><th>TDS</th><th>KEKERUHAN</th><th>SUHU</th><th>SKOR</th><th>KELAYAKAN</th></tr></thead><tbody id="recentRows"></tbody></table></div>
+        </article>
+      </section>
+
+      <!-- ============================ MONITORING ============================ -->
+      <section class="page" id="page-monitoring">
+        <div class="page-intro"><h2>Monitoring Sensor</h2><p>Pembacaan mentah, kestabilan, dan diagnostik perangkat.</p></div>
+        <div class="monitor-grid">
+          <article class="panel monitor-card"><div class="mc-head"><span class="metric-icon blue">◈</span><span class="level-badge" id="monBadge-tds">-</span></div><h3>TDS</h3><div class="big-reading"><strong id="monitorTds">--</strong><span>ppm</span></div><p>Tegangan probe: <b id="rawTds">—</b></p><p>Kestabilan: <b id="stabTds">—</b></p></article>
+          <article class="panel monitor-card"><div class="mc-head"><span class="metric-icon cyan">≋</span><span class="level-badge" id="monBadge-turbidity">-</span></div><h3>Kekeruhan</h3><div class="big-reading"><strong id="monitorTurbidity">--</strong><span>NTU*</span></div><p>Tegangan sensor: <b id="rawTurbidity">—</b></p><p>Kestabilan: <b id="stabTurbidity">—</b></p></article>
+          <article class="panel monitor-card"><div class="mc-head"><span class="metric-icon orange">♨</span><span class="level-badge" id="monBadge-temperature">-</span></div><h3>Suhu Air</h3><div class="big-reading"><strong id="monitorTemp">--</strong><span>°C</span></div><p>Selisih dari suhu acuan: <b id="devTemp">—</b></p><p>Kestabilan: <b id="stabTemp">—</b></p></article>
+        </div>
+        <div class="content-grid">
+          <article class="panel">
+            <div class="panel-heading"><div><h3>Riwayat indeks kelayakan</h3><p>Setiap batang = satu pembacaan, warna = kategori</p></div></div>
+            <canvas id="scoreChart"></canvas>
+            <div class="legend" id="scoreLegend"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><h3>Informasi pembacaan</h3><p>Detail sumber dan waktu data</p></div></div>
+            <div class="detail-list">
+              <div><span>Sumber data</span><strong id="sourceDetail">Simulasi JavaScript</strong></div>
+              <div><span>Endpoint</span><strong id="endpointDetail">—</strong></div>
+              <div><span>Interval pembaruan</span><strong id="intervalDetail">3 detik</strong></div>
+              <div><span>Waktu pembacaan</span><strong id="timeDetail">--</strong></div>
+              <div><span>Sinyal Wi-Fi (RSSI)</span><strong id="rssiDetail">—</strong></div>
+              <div><span>Firmware</span><strong id="fwDetail">—</strong></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============================ KELAYAKAN / ANALISIS ============================ -->
+      <section class="page" id="page-analysis">
+        <div class="page-intro"><h2>Kelayakan Air</h2><p>Standar penilaian, statistik sesi, dan rekomendasi tindakan.</p></div>
+
+        <article class="panel">
+          <div class="panel-heading"><div><h3>Tabel standar kelayakan</h3><p id="profileDesc">Profil aktif</p></div><button class="outline-button" data-goto="settings">Ubah batas</button></div>
+          <div class="table-wrap"><table class="standard-table"><thead><tr><th>PARAMETER</th><th><i class="lv sangat"></i>SANGAT LAYAK</th><th><i class="lv layak"></i>LAYAK</th><th><i class="lv masih"></i>MASIH LAYAK</th><th><i class="lv tidak"></i>TIDAK LAYAK</th><th>BAKU MUTU</th></tr></thead><tbody id="standardRows"></tbody></table></div>
+          <div class="method-grid">
+            <div><b>1. Penilaian per parameter</b><p>Setiap parameter dikategorikan berdasarkan tabel di atas, lalu diberi skor 0–100.</p></div>
+            <div><b>2. Prinsip parameter terburuk</b><p>Kategori akhir mengikuti parameter dengan kategori terendah. Satu parameter melewati baku mutu = Tidak Layak.</p></div>
+            <div><b>3. Indeks kelayakan</b><p>Skor rata-rata berbobot (TDS 40%, kekeruhan 40%, suhu 20%) yang dibatasi dalam rentang kategori akhir.</p></div>
+          </div>
+        </article>
+
+        <div class="analysis-grid">
+          <article class="panel analysis-card" id="adv-tds"><div class="mc-head"><span class="metric-icon blue">◈</span><span class="level-badge">-</span></div><h3>TDS</h3><div class="analysis-reading">-- ppm</div><p class="advice">Menunggu data sensor.</p></article>
+          <article class="panel analysis-card" id="adv-turbidity"><div class="mc-head"><span class="metric-icon cyan">≋</span><span class="level-badge">-</span></div><h3>Kekeruhan</h3><div class="analysis-reading">-- NTU</div><p class="advice">Menunggu data sensor.</p></article>
+          <article class="panel analysis-card" id="adv-temperature"><div class="mc-head"><span class="metric-icon orange">♨</span><span class="level-badge">-</span></div><h3>Suhu</h3><div class="analysis-reading">-- °C</div><p class="advice">Menunggu data sensor.</p></article>
+        </div>
+
+        <div class="content-grid even">
+          <article class="panel">
+            <div class="panel-heading"><div><h3>Distribusi kategori sesi ini</h3><p id="distCount">0 pembacaan</p></div></div>
+            <div class="dist-bar" id="distBar"></div>
+            <div class="dist-list" id="distList"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><h3>Statistik sesi</h3><p>Minimum, rata-rata, maksimum</p></div></div>
+            <div class="table-wrap"><table><thead><tr><th>PARAMETER</th><th>MIN</th><th>RATA-RATA</th><th>MAKS</th><th>SIMP. BAKU</th></tr></thead><tbody id="statRows"></tbody></table></div>
+          </article>
+        </div>
+
+        <div class="notice-banner analysis-warning"><span class="notice-icon">!</span><div><strong>Cakupan penilaian</strong><p>Kategori kelayakan di dashboard ini dihitung dari parameter fisik (TDS, kekeruhan, suhu). Permenkes 2/2023 juga mensyaratkan parameter mikrobiologi (E. coli, total coliform) dan kimia (pH, nitrat, nitrit, dll.), sehingga untuk air minum hasil ini sebaiknya dilengkapi uji laboratorium.</p></div></div>
+      </section>
+
+      <!-- ============================ SAMPEL ============================ -->
+      <section class="page" id="page-samples">
+        <div class="page-intro"><h2>Pengujian Sampel Air</h2><p>Rekam hasil uji tiap sampel (rata-rata beberapa pembacaan) dan bandingkan kelayakannya.</p></div>
+        <div class="sample-layout">
+          <article class="panel sample-capture">
+            <div class="panel-heading"><div><h3>Ambil hasil pengujian</h3><p id="captureDesc">Rata-rata dari 5 pembacaan terakhir</p></div><span class="status-badge neutral" id="sampleSourceBadge">SIMULASI</span></div>
+            <label class="field-label" for="sampleName">Nama sampel</label>
+            <div class="sample-row">
+              <input class="sample-input" id="sampleName" type="text" maxlength="60" placeholder="Contoh: Air Sumur A">
+              <input class="sample-input" id="sampleLocation" type="text" maxlength="60" placeholder="Lokasi (opsional)">
+            </div>
+            <div class="capture-readings">
+              <div><span>TDS</span><strong><b id="captureTds">--</b> <small>ppm</small></strong></div>
+              <div><span>Kekeruhan</span><strong><b id="captureTurbidity">--</b> <small>NTU</small></strong></div>
+              <div><span>Suhu</span><strong><b id="captureTemp">--</b> <small>°C</small></strong></div>
+            </div>
+            <div class="capture-verdict" id="captureVerdict"><span class="level-badge">-</span><span id="captureScore">Skor —</span><span class="stability-pill small" id="captureStab"><i></i><span>—</span></span></div>
+            <button class="primary-button capture-button" id="saveSample" disabled>＋ Simpan hasil sampel</button>
+            <p class="helper-text" id="captureHint">Menunggu pembacaan sensor pertama.</p>
+          </article>
+          <article class="panel sample-guidance">
+            <h3>Alur pengujian</h3>
+            <ol>
+              <li>Siapkan sampel air dalam wadah bersih dan beri identitas.</li>
+              <li>Celupkan probe TDS, sensor turbidity, dan DS18B20 ke sampel.</li>
+              <li>Tunggu indikator <b>Stabil</b> menyala (pembacaan tidak berubah signifikan).</li>
+              <li>Simpan hasil. Sistem merata-ratakan beberapa pembacaan terakhir.</li>
+              <li>Bilas sensor dengan air bersih sebelum sampel berikutnya.</li>
+            </ol>
+            <div class="guidance-note"><strong>Tips:</strong> Untuk laporan penelitian, uji tiap sampel minimal 3 kali (triplo) lalu bandingkan hasilnya di tabel.</div>
+          </article>
+        </div>
+        <article class="panel table-panel sample-results-panel">
+          <div class="panel-heading wrap"><div><h3>Hasil dan perbandingan sampel</h3><p id="sampleCount">Belum ada sampel tersimpan</p></div><div class="sample-actions"><button class="outline-button" id="printReport">⎙ Cetak laporan</button><button class="outline-button" id="downloadSamples">↓ Unduh CSV</button><button class="outline-button danger-outline" id="clearSamples">Hapus semua</button></div></div>
+          <div class="table-wrap"><table><thead><tr><th>SAMPEL</th><th>WAKTU</th><th>TDS (ppm)</th><th>KEKERUHAN (NTU)</th><th>SUHU (°C)</th><th>SKOR</th><th>KELAYAKAN</th><th class="no-print">AKSI</th></tr></thead><tbody id="sampleRows"></tbody></table></div>
+          <p class="footnote sample-disclaimer">Kelayakan dinilai dari parameter fisik terhadap profil acuan saat sampel disimpan. Nilai = rata-rata ± simpangan baku.</p>
+        </article>
+      </section>
+
+      <!-- ============================ RIWAYAT ============================ -->
+      <section class="page" id="page-history">
+        <div class="page-intro"><h2>Riwayat Pengukuran</h2><p>Data pembacaan disimpan di browser (maks. 2.000 data terakhir).</p></div>
+        <article class="panel table-panel">
+          <div class="panel-heading wrap"><div><h3>Log pengukuran</h3><p id="historyCount">0 data</p></div>
+            <div class="sample-actions">
+              <select id="historyFilter" class="select-control"><option value="all">Semua kategori</option><option value="sangat">Sangat Layak</option><option value="layak">Layak</option><option value="masih">Masih Layak</option><option value="tidak">Tidak Layak</option><option value="error">Sensor Bermasalah</option></select>
+              <button class="outline-button" id="downloadCsv">↓ Unduh CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>NO.</th><th>TANGGAL &amp; WAKTU</th><th>TDS (ppm)</th><th>KEKERUHAN (NTU)</th><th>SUHU (°C)</th><th>SKOR</th><th>KELAYAKAN</th><th>SUMBER</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+          <div class="pager" id="historyPager"></div>
+        </article>
+      </section>
+
+      <!-- ============================ NOTIFIKASI ============================ -->
+      <section class="page" id="page-alerts">
+        <div class="page-intro"><h2>Notifikasi</h2><p>Perubahan kategori kelayakan, gangguan sensor, dan status koneksi.</p></div>
+        <article class="panel">
+          <div class="panel-heading wrap"><div><h3>Log kejadian</h3><p id="alertSummary">Belum ada kejadian</p></div><div class="sample-actions"><button class="outline-button" id="enableNotif">🔔 Aktifkan notifikasi browser</button><button class="outline-button danger-outline" id="clearAlerts">Bersihkan</button></div></div>
+          <ul class="alert-list" id="alertList"></ul>
+        </article>
+      </section>
+
+      <!-- ============================ PENGATURAN ============================ -->
+      <section class="page" id="page-settings">
+        <div class="page-intro"><h2>Pengaturan Sistem</h2><p>Sumber data, koneksi ESP32, batas kelayakan, dan preferensi.</p></div>
+        <article class="panel settings-panel">
+          <div class="settings-section"><div><h3>Sumber data</h3><p>Pilih mode yang digunakan dashboard.</p></div><div class="mode-switch"><button class="mode-button active" data-mode="simulation">Simulasi</button><button class="mode-button" data-mode="device">ESP32 / API</button></div></div>
+          <div class="settings-section" id="scenarioSettings"><div><h3>Skenario simulasi</h3><p>Untuk demo tiap kategori kelayakan tanpa perangkat.</p></div><select id="scenarioSelect" class="select-control"></select></div>
+          <div class="settings-section api-settings" id="apiSettings">
+            <div><h3>Endpoint ESP32</h3><p>URL yang mengembalikan JSON pembacaan sensor.</p></div>
+            <div class="endpoint-control"><input id="apiUrl" type="url" placeholder="http://192.168.1.100/data"><button id="testApi" class="outline-button">Uji koneksi</button><button id="saveApi" class="primary-button">Simpan</button></div>
+            <small class="helper-text" id="apiResult">Contoh JSON: {"tds":120,"turbidity":1.2,"temperature":27.5,"air_temperature":28.1}</small>
+          </div>
+          <div class="settings-section"><div><h3>Interval polling</h3><p>Frekuensi dashboard meminta data.</p></div><select id="pollInterval" class="select-control"><option value="1000">1 detik</option><option value="2000">2 detik</option><option value="3000" selected>3 detik</option><option value="5000">5 detik</option><option value="10000">10 detik</option></select></div>
+
+          <div class="settings-section column">
+            <div><h3>Batas kelayakan</h3><p>Batas atas tiap kategori. Kolom “Masih Layak” = batas minimal kelayakan (baku mutu). Nilai di atasnya = Tidak Layak.</p></div>
+            <div class="threshold-grid">
+              <div class="tg-head"></div><div class="tg-head"><i class="lv sangat"></i>Sangat Layak ≤</div><div class="tg-head"><i class="lv layak"></i>Layak ≤</div><div class="tg-head"><i class="lv masih"></i>Masih Layak &lt; (baku mutu)</div>
+              <div class="tg-label">TDS (mg/L)</div><input type="number" step="1" min="1" id="th-tds-0"><input type="number" step="1" min="1" id="th-tds-1"><input type="number" step="1" min="1" id="th-tds-2">
+              <div class="tg-label">Kekeruhan (NTU)</div><input type="number" step="0.1" min="0.1" id="th-turbidity-0"><input type="number" step="0.1" min="0.1" id="th-turbidity-1"><input type="number" step="0.1" min="0.1" id="th-turbidity-2">
+              <div class="tg-label">Selisih suhu (± °C)</div><input type="number" step="0.1" min="0.1" id="th-tempDev-0"><input type="number" step="0.1" min="0.1" id="th-tempDev-1"><input type="number" step="0.1" min="0.1" id="th-tempDev-2">
+            </div>
+            <div class="threshold-extra">
+              <label>Suhu udara acuan (°C)<input type="number" step="0.1" id="refTemp"></label>
+              <label class="check"><input type="checkbox" id="useAirTemp"> Pakai suhu udara dari ESP32 jika tersedia (field <code>air_temperature</code>)</label>
+            </div>
+            <div class="settings-buttons"><button class="outline-button" id="resetProfile">Kembalikan ke Permenkes 2/2023</button><button class="primary-button" id="saveProfile">Simpan batas</button></div>
+          </div>
+
+          <div class="settings-section"><div><h3>Pengambilan sampel</h3><p>Jumlah pembacaan yang dirata-rata saat menyimpan sampel.</p></div><select id="avgCount" class="select-control"><option value="1">1 (snapshot)</option><option value="3">3 pembacaan</option><option value="5" selected>5 pembacaan</option><option value="10">10 pembacaan</option></select></div>
+          <div class="settings-section"><div><h3>Peringatan</h3><p>Bunyi &amp; notifikasi saat air berubah menjadi Tidak Layak atau sensor bermasalah.</p></div><div class="toggles"><label class="check"><input type="checkbox" id="soundAlert"> Bunyi peringatan</label><label class="check"><input type="checkbox" id="browserAlert"> Notifikasi browser</label></div></div>
+          <div class="settings-section"><div><h3>Status koneksi</h3><p id="settingsConnection">Mode simulasi sedang berjalan.</p></div><span class="status-badge warning" id="settingsBadge">SIMULASI</span></div>
+          <div class="settings-actions"><button class="outline-button danger-outline" id="resetData">Reset riwayat pengukuran</button></div>
+        </article>
+      </section>
+
+      <footer class="footer"><span>© 2026 AquaSense Water Quality Monitoring</span><span>ESP32 · TDS · Turbidity · DS18B20 · Permenkes 2/2023</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="js/quality.js"></script>
+  <script src="js/sensor.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
